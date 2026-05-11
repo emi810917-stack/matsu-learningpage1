@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>馬祖話科學學習網 - 全方位影音教學</title>
+    <style>
+        :root {
+            --primary-color: #2980b9;
+            --secondary-color: #2ecc71;
+            --accent-color: #e74c3c;
+            --bg-color: #f4f7f9;
+            --card-bg: #ffffff;
+        }
+        body {
+            font-family: "Microsoft JhengHei", Arial, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            text-align: center;
+        }
+        .container {
+            width: 95%;
+            max-width: 800px;
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        h1 { color: var(--primary-color); margin-bottom: 5px; }
+        .subtitle { color: #7f8c8d; margin-bottom: 25px; }
+        
+        button {
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.2s;
+        }
+        .btn-top {
+            background: #95a5a6;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 16px;
+        }
+        .btn-top:hover { background: #7f8c8d; }
+
+        .category-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 15px;
+        }
+        .btn-category {
+            padding: 25px 10px;
+            font-size: 18px;
+            font-weight: bold;
+            border: 2px solid #ecf0f1;
+            border-radius: 15px;
+            background: #fff;
+            color: #2c3e50;
+        }
+        .btn-category:hover {
+            border-color: var(--primary-color);
+            background: #ebf5fb;
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(41, 128, 185, 0.2);
+        }
+
+        #gallery-screen, #detail-screen { display: none; }
+        .word-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+        .word-card {
+            background: var(--card-bg);
+            border: 2px solid #ecf0f1;
+            border-radius: 15px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .word-card:hover {
+            border-color: var(--secondary-color);
+            transform: scale(1.05);
+            box-shadow: 0 8px 20px rgba(46, 204, 113, 0.2);
+        }
+        .word-card img {
+            width: 100%;
+            height: 180px; 
+            object-fit: contain; 
+            background-color: #f9f9f9; 
+            border-radius: 10px;
+            margin-bottom: 10px;
+        }
+        .word-card .matsu-title { font-size: 24px; color: var(--accent-color); font-weight: bold; }
+        .word-card .zh-title { font-size: 16px; color: #7f8c8d; }
+
+        /* 防干擾鎖定樣式 */
+        .grid-locked .word-card { pointer-events: none; opacity: 0.4; filter: grayscale(50%); }
+        .grid-locked .word-card.active-playing { pointer-events: auto; opacity: 1; filter: grayscale(0%); border-color: var(--secondary-color); transform: scale(1.05); }
+
+        #audio-status {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(231, 76, 60, 0.9);
+            color: white;
+            padding: 12px 25px;
+            border-radius: 30px;
+            font-size: 18px;
+            font-weight: bold;
+            display: none;
+            z-index: 1000;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0% { transform: translateX(-50%) scale(1); }
+            50% { transform: translateX(-50%) scale(1.05); }
+            100% { transform: translateX(-50%) scale(1); }
+        }
+
+        .detail-card {
+            background: #fffaf0;
+            border: 3px solid #fdebd0;
+            border-radius: 20px;
+            padding: 30px;
+            margin-top: 20px;
+        }
+        .detail-img {
+            width: 100%;
+            max-width: 500px;
+            height: auto; 
+            max-height: 400px; 
+            object-fit: contain; 
+            background-color: #fff;
+            border-radius: 15px;
+            border: 2px solid #eee;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        .detail-matsu { font-size: 50px; color: var(--accent-color); font-weight: bold; margin: 15px 0 5px 0; }
+        .detail-zh { font-size: 24px; color: #34495e; margin-bottom: 25px; }
+        
+        /* 例句方塊樣式升級 */
+        .sentence-box {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            border-left: 8px solid var(--secondary-color);
+            text-align: left;
+            margin-top: 20px;
+            position: relative;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        .sentence-matsu { font-size: 22px; color: #2c3e50; font-weight: bold; margin-bottom: 5px; padding-right: 50px; }
+        .sentence-zh { font-size: 18px; color: #7f8c8d; }
+        
+        .btn-play-sm {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: var(--secondary-color);
+            color: white;
+            border: none;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            font-size: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .btn-play-sm:hover { background: #27ae60; scale: 1.1; }
+
+        .btn-play-lg {
+            background: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 20px;
+            font-weight: bold;
+            border-radius: 50px;
+            margin-top: 20px;
+            box-shadow: 0 4px 10px rgba(231, 76, 60, 0.4);
+        }
+        .btn-play-lg:hover { background: #c0392b; transform: scale(1.05); }
+
+    </style>
+</head>
+<body>
+
+<div id="audio-status">🔊 正在播放語音中...</div>
+
+<div class="container">
+    <div id="menu-screen">
+        <h1>馬祖話科學學習網</h1>
+        <p class="subtitle">探索在地文化，科學同步學習</p>
+        <div class="category-grid">
+            <button class="btn-category" onclick="openCategory('人')">👤 人</button>
+            <button class="btn-category" onclick="openCategory('生物')">🦀 生物</button>
+            <button class="btn-category" onclick="openCategory('身體部位')">👁️ 身體部位</button>
+            <button class="btn-category" onclick="openCategory('水果')">🍎 水果</button>
+            <button class="btn-category" onclick="openCategory('生活用品(廚房)')">☂️ 生活用品(廚房)</button>
+        </div>
+    </div>
+
+    <div id="gallery-screen">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <button class="btn-top" onclick="goHome()">🔙 返回主選單</button>
+            <h2 id="gallery-title" style="color: var(--primary-color); margin: 0;"></h2>
+        </div>
+        <div class="word-grid" id="word-grid-container"></div>
+    </div>
+
+    <div id="detail-screen">
+        <div style="text-align: left;">
+            <button class="btn-top" onclick="backToGallery()">🔙 回上一頁</button>
+        </div>
+        <div class="detail-card">
+            <img id="detail-img" class="detail-img" src="" alt="圖片">
+            <div id="detail-matsu" class="detail-matsu"></div>
+            <div id="detail-zh" class="detail-zh"></div>
+            
+            <button class="btn-play-lg" onclick="playDetailAudio('word')">🔊 唸單字</button>
+
+            <div class="sentence-box">
+                <div id="detail-sentence-matsu" class="sentence-matsu"></div>
+                <div id="detail-sentence-zh" class="sentence-zh"></div>
+                <button class="btn-play-sm" onclick="playDetailAudio('sentence')" title="聽句子發音">🔊</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- 資料設定區 (新增 sentence_audio 欄位) ---
+    // 建議將例句音檔命名為 xxx_s.m4a 以便區分
+    const database = {
+        "人": [
+            { matsu: "依公", zh: "i kung", img: "images/grandpa.jpg", audio: "audio/grandpa.mp3", sentence_matsu: "依公去食飯。", sentence_zh: "祖父去吃飯。", sentence_audio: "audio/grandpa_s.mp3" },
+            { matsu: "依嬤", zh: "iˋ ma", img: "images/grandma.jpg", audio: "audio/grandma.m4a", sentence_matsu: "依嬤在看電視。", sentence_zh: "祖母在看電視。", sentence_audio: "audio/grandma_s.m4a" },
+            { matsu: "依妹", zh: "i-muǐ", img: "images/sister.jpg", audio: "audio/sister.m4a", sentence_matsu: "我的依妹很可愛。", sentence_zh: "我的妹妹很可愛。", sentence_audio: "audio/sister_s.mp3" },
+            { matsu: "依弟", zh: "iˋ tie^", img: "images/brother.jpg", audio: "audio/brother.m4a", sentence_matsu: "依是我的依弟。", sentence_zh: "他是我的弟弟。", sentence_audio: "audio/brother_s.mp3" },
+            { matsu: "倪囝羔", zh: "nieˇiangˇngo", img: "images/kid.jpg", audio: "audio/kid.mp3", sentence_matsu: "倪囝羔愛食糖。", sentence_zh: "小孩子愛吃糖。", sentence_audio: "audio/kid_s.m4a" },
+            { matsu: "大儂", zh: "toy noeyngˋ", img: "images/adult.jpg", audio: "audio/adult.m4a", sentence_matsu: "伊各儂伓是大儂。", sentence_zh: "他們不是成人。", sentence_audio: "audio/adult_s.m4a" }
+        ],
+        "生物": [
+            { matsu: "鳥囝", zh: "tsouˊiang", img: "images/bird.jpg", audio: "audio/bird.m4a", sentence_matsu: "天懸頂有蜀頭鳥囝", sentence_zh: "天上有一隻小鳥。", sentence_audio: "audio/bird_s.m4a" },
+            { matsu: "犬囝", zh: "kheingˊ ngiang", img: "images/dog.jpg", audio: "audio/dog.m4a", sentence_matsu: "者頭犬囝很兇惡。", sentence_zh: "這隻小狗很兇。", sentence_audio: "audio/dog_s.mp3" },
+            { matsu: "猴囝", zh: "kou iang", img: "images/monkey.jpg", audio: "audio/monkey.m4a", sentence_matsu: "猴囝是野靈的動物。", sentence_zh: "猴子是很聰明的動物。", sentence_audio: "audio/monkey_s.m4a" },
+            { matsu: "貓囝", zh: "ma iang", img: "images/cat.jpg", audio: "audio/cat.m4a", sentence_matsu: "小貓愛食魚。", sentence_zh: "小貓愛吃魚。", sentence_audio: "audio/cat_s.m4a" },
+            { matsu: "黃蜱", zh: "uongˇ pheˋ", img: "images/frog.jpg", audio: "audio/frog.m4a", sentence_matsu: "黃蜱野會跳", sentence_zh: "青蛙很會跳。", sentence_audio: "audio/frog_s.m4a" },
+            { matsu: "蝴蝶", zh: "huˇ liehˊ", img: "images/butterfly.jpg", audio: "audio/butterfly.m4a", sentence_matsu: "蝴蝶真靚。", sentence_zh: "蝴蝶很漂亮。", sentence_audio: "audio/butterfly_s.m4a" },
+            { matsu: "草蜢", zh: "tshiahˊ mang+", img: "images/grasshopper.jpg", audio: "audio/grasshopper.m4a", sentence_matsu: "蚱蜢跳得高。", sentence_zh: "蚱蜢跳很高。", sentence_audio: "audio/grasshopper_s.m4a" },
+            { matsu: "菩蠅", zh: "pu ˇ ling ˋ", img: "images/fly.jpg", audio: "audio/fly.m4a", sentence_matsu: "菩蠅飛來飛去野討厭。", sentence_zh: "蒼蠅飛來飛去很討厭。", sentence_audio: "audio/fly_s.m4a" }
+        ],
+        "身體部位": [
+            { matsu: "頭", zh: "thàu", img: "images/head.jpg", audio: "audio/head.m4a", sentence_matsu: "伊各儂的頭野大", sentence_zh: "那個人的頭很大。", sentence_audio: "audio/head_s.m4a" },
+            { matsu: "面", zh: "měing", img: "images/face.jpg", audio: "audio/face.m4a", sentence_matsu: "倪囝囝的面做瓜瓜囉。", sentence_zh: "嬰兒的臉很圓潤。", sentence_audio: "audio/face_s.m4a" },
+            { matsu: "目睭", zh: "meih tsiu", img: "images/eye.jpg", audio: "audio/eye.m4a", sentence_matsu: "伊的目睭紅紅囉。", sentence_zh: "他的眼睛紅紅的。", sentence_audio: "audio/eye_s.m4a" },
+            { matsu: "耳", zh: "ngei^", img: "images/ear.jpg", audio: "audio/ear.m4a", sentence_matsu: "耳朵可以聽到不同的聲音。", sentence_zh: "他的耳朵長長的。", sentence_audio: "audio/ear_s.m4a" },
+            { matsu: "鼻", zh: "pei^", img: "images/nose.jpg", audio: "audio/nose.m4a", sentence_matsu: "妹妹的鼻子大大的。", sentence_zh: "妹妹的鼻子大大的。", sentence_audio: "audio/nose_s.m4a" },
+            { matsu: "喙", zh: "tshuǐ", img: "images/mouth.jpg", audio: "audio/mouth.m4a", sentence_matsu: "吃飯時嘴巴要張大。", sentence_zh: "吃飯時嘴巴要張大。", sentence_audio: "audio/mouth_s.m4a" },
+            { matsu: "骹", zh: "kha", img: "images/foot.jpg", audio: "audio/foot.m4a", sentence_matsu: "依姐的骹野長。", sentence_zh: "姐姐的腳很長。", sentence_audio: "audio/foot_s.mp3" },
+            { matsu: "手", zh: "tshiu", img: "images/hand.jpg", audio: "audio/hand.m4a", sentence_matsu: "依弟的手野擸。", sentence_zh: "弟弟的手很髒。", sentence_audio: "audio/hand_s.m4a" }
+        ],
+        "水果": [
+            { matsu: "葡萄", zh: "poˇ loˋ", img: "images/grape.jpg", audio: "audio/grapes.m4a", sentence_matsu: "葡萄是紫色的。", sentence_zh: "葡萄是紫色的。", sentence_audio: "audio/grapes_s.m4a" },
+            { matsu: "蘋果", zh: "ping  kuo", img: "images/apple.jpg", audio: "audio/apple.m4a", sentence_matsu: "我愛食林檎。", sentence_zh: "我喜歡吃蘋果。", sentence_audio: "audio/apple_s.m4a" },
+            { matsu: "黃梨", zh: "uongˇ laiˋ", img: "images/pineapple.jpg", audio: "audio/pineapple.m4a", sentence_matsu: "黃梨是酸的。", sentence_zh: "鳳梨是酸的。", sentence_audio: "audio/pineapple_s.m4a" },
+            { matsu: "西瓜", zh: "se ua", img: "images/watermelon.jpg", audio: "audio/watermelon.m4a", sentence_matsu: "西瓜水分野辣。", sentence_zh: "西瓜水分很多。", sentence_audio: "audio/watermelon_s.m4a" },
+            { matsu: "芭蕉果", zh: "paˇ iuˋ kuo", img: "images/banana.jpg", audio: "audio/banana.m4a", sentence_matsu: "芭蕉野好食。", sentence_zh: "香蕉很好吃。", sentence_audio: "audio/banana_s.m4a" },                               
+            { matsu: "芒果", zh: "mong kuo", img: "images/mango.jpg", audio: "audio/mango.m4a", sentence_matsu: "依媽買了很多芒果", sentence_zh: "奶奶買了很多芒果。", sentence_audio: "audio/mango_s.m4a" },
+            { matsu: "番石榴", zh: "huangˇ luoh liuˋ", img: "guava/guava.jpg", audio: "audio/guava.m4a", sentence_matsu: "我第一愛食的水果是番石榴。", sentence_zh: "我最愛吃的水果是芭樂。", sentence_audio: "audio/guava_s.m4a" }
+        ],
+        "生活用品(廚房)": [
+            { matsu: "箸", zh: "toey ^", img: "images/chopsticks.jpg", audio: "audio/chopsticks.m4a", sentence_matsu: "伊家掏箸食飯。", sentence_zh: "姐姐拿筷子吃飯。", sentence_audio: "audio/chopsticks_s.m4a" },
+            { matsu: "瓢羹", zh: "phiu being", img: "images/spoon.jpg", audio: "audio/spoon.m4a", sentence_matsu: "伊弟使瓢羹喝湯。", sentence_zh: "弟弟用湯匙喝湯。", sentence_audio: "audio/spoon_s.m4a" },
+            { matsu: "叉叉", zh: "tshiah ˇ tshiah ˊ", img: "images/fork.jpg", audio: "audio/fork.m4a", sentence_matsu: "妹妹喜歡用叉子吃麵。", sentence_zh: "妹妹喜歡用叉子吃麵。", sentence_audio: "audio/fork_s.m4a" },
+            { matsu: "杯杯", zh: "pui pui", img: "images/cup.jpg", audio: "audio/cup.m4a", sentence_matsu: "百貨公司有野辣俊的杯杯。", sentence_zh: "百貨公司有很多漂亮的杯子。", sentence_audio: "audio/cup_s.m4a" },
+            { matsu: "碗", zh: "uang", img: "images/bowl.jpg", audio: "audio/bowl.m4a", sentence_matsu: "他使碗貯湯。", sentence_zh: "他用碗盛湯。", sentence_audio: "audio/bowl_s.m4a" },
+            { matsu: "盤盤", zh: "puang ˇ puang ˋ", img: "images/plate.jpg", audio: "audio/plate.m4a", sentence_matsu: "用盤盤貯菜。", sentence_zh: "用盤子盛菜。", sentence_audio: "audio/plate_s.m4a" }
+        ]
+    };
+
+    // 預載物件：現在會同時載入單字跟句子音檔
+    const preloadedWordAudio = {};
+    const preloadedSentenceAudio = {};
+    let isAudioPlaying = false;
+    let currentlyPlayingAudio = null;
+
+    window.onload = function() {
+        for (const cat in database) {
+            database[cat].forEach(word => {
+                // 預載單字
+                const wAudio = new Audio(word.audio);
+                wAudio.preload = "auto";
+                wAudio.onended = unlockUI;
+                preloadedWordAudio[word.matsu] = wAudio;
+
+                // 預載句子 (如果欄位有寫)
+                if(word.sentence_audio) {
+                    const sAudio = new Audio(word.sentence_audio);
+                    sAudio.preload = "auto";
+                    sAudio.onended = unlockUI;
+                    preloadedSentenceAudio[word.matsu] = sAudio;
+                }
+            });
+        }
+    };
+
+    let currentWordData = null;
+
+    function openCategory(category) {
+        document.getElementById('menu-screen').style.display = 'none';
+        document.getElementById('gallery-screen').style.display = 'block';
+        document.getElementById('gallery-title').innerText = `【 ${category} 】`;
+        
+        const container = document.getElementById('word-grid-container');
+        container.innerHTML = "";
+        
+        database[category].forEach((word) => {
+            const card = document.createElement('div');
+            card.className = 'word-card';
+            card.innerHTML = `<img src="${word.img}"><div class="matsu-title">${word.matsu}</div><div class="zh-title">${word.zh}</div>`;
+            
+            card.onmouseenter = function() {
+                if (!isAudioPlaying) {
+                    const audio = preloadedWordAudio[word.matsu];
+                    if (audio) {
+                        isAudioPlaying = true;
+                        currentlyPlayingAudio = audio;
+                        lockUI(card);
+                        audio.currentTime = 0;
+                        audio.play().catch(unlockUI);
+                    }
+                }
+            };
+            card.onclick = () => openDetail(word);
+            container.appendChild(card);
+        });
+    }
+
+    function openDetail(word) {
+        currentWordData = word;
+        stopCurrentAudio();
+        document.getElementById('gallery-screen').style.display = 'none';
+        document.getElementById('detail-screen').style.display = 'block';
+        
+        document.getElementById('detail-img').src = word.img;
+        document.getElementById('detail-matsu').innerText = word.matsu;
+        document.getElementById('detail-zh').innerText = word.zh;
+        document.getElementById('detail-sentence-matsu').innerText = word.sentence_matsu || "";
+        document.getElementById('detail-sentence-zh').innerText = word.sentence_zh || "";
+        
+        // 進入畫面先唸單字
+        playDetailAudio('word');
+    }
+
+    // 播放函數：可選擇播單字(word)或句子(sentence)
+    function playDetailAudio(type) {
+        stopCurrentAudio();
+        
+        const audioMap = (type === 'word') ? preloadedWordAudio : preloadedSentenceAudio;
+        const audio = audioMap[currentWordData.matsu];
+        
+        if(audio) {
+            isAudioPlaying = true;
+            currentlyPlayingAudio = audio;
+            document.getElementById('audio-status').style.display = 'block';
+            audio.currentTime = 0;
+            audio.play().catch(unlockUI);
+        }
+    }
+
+    function lockUI(card) {
+        document.getElementById('audio-status').style.display = 'block';
+        document.getElementById('word-grid-container').classList.add('grid-locked');
+        if(card) card.classList.add('active-playing');
+    }
+
+    function unlockUI() {
+        isAudioPlaying = false;
+        currentlyPlayingAudio = null;
+        document.getElementById('audio-status').style.display = 'none';
+        const grid = document.getElementById('word-grid-container');
+        if(grid) grid.classList.remove('grid-locked');
+        document.querySelectorAll('.word-card').forEach(c => c.classList.remove('active-playing'));
+    }
+
+    function stopCurrentAudio() {
+        if (currentlyPlayingAudio) {
+            currentlyPlayingAudio.pause();
+            currentlyPlayingAudio.currentTime = 0;
+        }
+        unlockUI();
+    }
+
+    function backToGallery() {
+        stopCurrentAudio();
+        document.getElementById('detail-screen').style.display = 'none';
+        document.getElementById('gallery-screen').style.display = 'block';
+    }
+
+    function goHome() {
+        stopCurrentAudio();
+        document.getElementById('gallery-screen').style.display = 'none';
+        document.getElementById('menu-screen').style.display = 'block';
+    }
+</script>
+</body>
+</html>
